@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+if command -v python3 >/dev/null 2>&1; then
+    exec python3 -B scripts/check_git.py
+elif command -v py >/dev/null 2>&1; then
+    exec py -3 -B scripts/check_git.py
+fi
+echo "PersonalContext: install Python 3 to run the Git safety check." >&2
+exit 1

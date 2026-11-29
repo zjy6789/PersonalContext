@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "personal-context"
+version = "1.0.0"
+description = "Local-first project context and history index"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+pctx = "personal_context.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,16 @@
+name: Feature request
+description: Describe a project-memory workflow you want to improve.
+title: "[Request] "
+body:
+  - type: textarea
+    attributes:
+      label: Workflow and problem
+      description: "Describe the smallest example of the problem, using synthetic details where possible."
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Desired outcome and alternatives
+      description: "What should happen, and what existing workflows have you tried?"
+    validations:
+      required: true

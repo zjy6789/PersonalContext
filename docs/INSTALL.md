@@ -1,6 +1,6 @@
 # 安装、部署与恢复
 
-从 [快速开始](../README.md#快速开始) 初始化一个演示 Vault。发布源码可以直接运行，也可在虚拟环境执行 `python -m pip install .`。后者安装 `pctx` 控制台入口，需要能获取 Setuptools，或本机已事先安装兼容的构建工具。CLI 本身不需要第三方运行依赖。选择现有源码目录之外的 Vault、导出与备份路径。
+从 [快速开始](../README.zh-CN.md#快速开始) 初始化一个演示 Vault。发布源码可以直接运行，也可在虚拟环境执行 `python -m pip install .`。后者安装 `pctx` 控制台入口，需要能获取 Setuptools，或本机已事先安装兼容的构建工具。CLI 本身不需要第三方运行依赖。选择现有源码目录之外的 Vault、导出与备份路径。
 
 后续命令中的 `pctx` 指你已安装的命令。macOS 可激活虚拟环境 `source .venv/bin/activate`。Windows PowerShell 可用 `& $Pctx` 执行所有示例，`$Pctx` 是 `.venv\Scripts\pctx.exe` 的绝对路径，无需调整脚本执行策略。用 `PCTX_VAULT` 或放在子命令之前的 `--vault` 选择库。涉及客户端、SSH 或任务计划的配置均使用绝对路径。
 

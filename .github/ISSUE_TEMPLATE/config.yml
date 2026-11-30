@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security and private data
+    url: https://github.com/zjy6789/PersonalContext/blob/main/SECURITY.md
+    about: Read the private reporting instructions before disclosing a vulnerability.

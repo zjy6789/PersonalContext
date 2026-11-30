@@ -1,85 +1,101 @@
 # PersonalContext
 
-简体中文 · [English](README.en.md)
+[简体中文](README.zh-CN.md) · English
 
-> **把项目记忆存在本地，让不同 AI 客户端按需获取工作背景。**
+> **Local-first, persistent project memory for Codex and other AI clients.**
 
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](https://www.python.org/)
-[![Local First](https://img.shields.io/badge/Storage-Local%20SQLite-green.svg)](#进阶能力跨设备同步与数据安全)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+Give a new Codex session the project background it needs: what you decided, why, and where to check the evidence. PersonalContext keeps that knowledge in a SQLite Vault you control. It identifies registered projects, lets you review new memories, and shares approved records between Mac and Windows. The Python CLI runs without an additional model API, a vector database, or a hosted service.
 
-每次开启新会话，你是不是都在重复这些事？
+[Try the demo](#try-it-with-a-sample-project) · [Stable release](https://github.com/zjy6789/PersonalContext/releases/latest) · [Install and connect](#quick-start) · [Compare alternatives](docs/COMPARISON.md)
 
-- 😫 换个模型或新开窗口，又要重新解释一遍项目背景、技术选型和踩过的坑；
-- 🔒 要重新判断哪些项目决策和实验记录可以交给 AI；
-- 📁 笔记本、Git 历史、AI 聊天记录散落各处，想找某个决策依据时无从下手。
+[![License: MIT](https://img.shields.io/badge/License-MIT-0969da)](LICENSE) [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-0969da)](https://www.python.org/)
 
-**PersonalContext 是你的本地 AI 项目记忆库。** 它用 SQLite 管理项目知识，按需提供带来源的简短上下文。Codex 可通过指导和项目 Hook 接入，其他客户端可使用本机 MCP、CLI 或手动交接 Markdown。**知识库由你持有，换模型或客户端时可以继续使用。**
+## Try it with a sample project
 
-[快速开始](#快速开始) · [Codex 自动记忆](#方案-acodex-自动读取与维护) · [接入其他 AI](#方案-b接入其他-ai-客户端) · [跨设备同步](#跨设备同步) · [完整安装指南](docs/INSTALL.md)
+Run the demo with Git and Python 3.11+. It uses synthetic data in a temporary Vault and needs no AI account or keys. On Windows PowerShell, replace `python3` with `py -3`.
 
----
+```sh
+git clone --branch v1.0.0 https://github.com/zjy6789/PersonalContext.git
+cd PersonalContext
+python3 examples/quickstart.py
+```
 
-## 这个项目适合你吗？
+The first query matches a project with no records. The sample then saves and explicitly applies a decision. A second query returns it with source and review status:
 
-如果你符合以下任意一种情况，PersonalContext 就是为你准备的：
+```text
+Before recording: matched project=demo, 0 items
+After review: matched project=demo, 1 item
+Decision: Use the same calibration baseline for every comparison.
+Evidence: user_confirmed; source: user; state: current
+Vault integrity: ok
+```
 
-* 🧑‍💻 **多客户端切换的开发者**：日常同时使用 Codex、Claude Desktop、Cursor 或网页端大模型，希望在新会话中快速复用同一套项目背景。Codex 可自动识别已登记的项目，其他客户端按其支持的方式接入。
-* 🔬 **科研与实验人员**：需要严谨记录每次实验口径变更、决策原因和待验证项，用来源引用把结论关联到代码、报告或其他记录。
-* 💼 **注重数据主权的知识工作者**：希望在 Mac 和 Windows 之间同步工作记忆，但要求原始数据留在本机，只同步获准分享且已审核的知识。
+The CLI provides the same lookup that Codex can use after you configure read access. See the [walkthrough](docs/DEMO.md) for the actual output and the steps that produced it.
 
-### 和其他记忆方案有什么不同？
+## Who is it for?
 
-| 方案 | 它的定位 | PersonalContext 的优势 |
+- **Developers working across AI clients.** Reuse the same project background in Codex, a compatible desktop AI client, or a browser chat. Codex can identify registered projects when configured.
+- **Researchers and students.** Keep track of changes to experimental methods, decisions and their rationale, and open questions. Link conclusions to code, reports, or other evidence.
+- **Knowledge workers who want control over their data.** Keep source material local and sync only approved, shareable knowledge between Mac and Windows.
+
+| Approach | What it does | How PersonalContext fits |
 | --- | --- | --- |
-| **ChatGPT Memory** | 在 ChatGPT 中个性化后续对话 | **跨客户端、本地存储**：知识在自己的 SQLite 中，可按需交给不同 AI。[官方说明](https://help.openai.com/en/articles/8590148-memory-in-chatgpt) |
-| **Codex `AGENTS.md`** | 静态的仓库规则说明书 | **动态提供上下文**：指导文件告诉 Codex 何时查询，PersonalContext 按项目和字符预算返回相关知识。[官方说明](https://learn.chatgpt.com/docs/agent-configuration/agents-md) |
-| **向量数据库** | 按语义相似度检索 | **确定性、可溯源**：按项目范围与关键词查询，结果包含来源和审核状态。 |
-| **Markdown 笔记库** | 适合人类阅读的长文档 | **按需组装上下文**：查询可使用字符预算，也可生成简短的 Markdown 包，减少重复复制项目背景。 |
+| ChatGPT Memory | Personalizes future conversations in ChatGPT. [Official documentation](https://help.openai.com/en/articles/8590148-memory-in-chatgpt) | Stores project knowledge in your own SQLite database so you can use it with different clients. |
+| Codex `AGENTS.md` | Gives Codex workflow and repository instructions. [Official documentation](https://learn.chatgpt.com/docs/agent-configuration/agents-md) | The guidance tells Codex when to query the current project and retrieve reviewed context under a character budget. |
+| Vector database | Supports retrieval by semantic similarity. | Uses project scopes and deterministic keyword search, with source references and review status in results. |
+| Markdown notes | Provide a readable record for people to write and maintain. | Builds a short Markdown packet on demand so you can reuse project background in new chats. |
 
----
+### When to choose this over another approach
 
-## 核心亮点
+| Your main need | Starting point |
+| --- | --- |
+| Reviewed project decisions in Codex, local SQLite, and selective Mac/Windows handoff | **PersonalContext** |
+| An editable Markdown knowledge base for MCP clients | Basic Memory |
+| Semantic retrieval over agent resources, memory, and skills | OpenViking |
+| Application-level memory APIs or a knowledge graph | Mem0, MemOS, Graphiti, or Cognee |
+| A plugin focused on automatic coding-session capture | Claude-Mem |
 
-1. **自动识别当前项目**：根据工作目录（`cwd`）或已登记的 Git 仓库身份匹配项目，按字符预算输出背景摘要。无法可靠匹配时，只返回可分享的全局背景。
-2. **项目记忆分级审核**：在已启用维护的 Codex 项目中增量采集候选。低风险且经程序核验的 Git 检查点可自动生效（默认 `project` 范围），关键技术决策、实验结论或推测必须经你确认后才正式入库。
-3. **证据溯源**：记录带时间、证据状态及来源引用（例如文件、会话或人工录入）。支持索引 Git、项目文件元数据及历史导出，也可撤回已收录的知识。
-4. **纯本地、零云端依赖**：核心基于 Python 3.11+ 标准库与本地 SQLite，默认没有模型 API、公共服务器上传或后台联网代理。支持按范围同步 Mac 与 Windows 上获准分享的知识，并提供备份与恢复命令。
+The [source-linked comparison](docs/COMPARISON.md) covers setup, licenses, and the limits of what was verified on 2026-12-01.
+
+## Key features
+
+1. **Project detection.** Match the working directory or a registered Git identity to a project. When there is no reliable match, return only shareable global context.
+2. **Memory capture and review.** In opted-in Codex projects, eligible Git checkpoints verified by the program can take effect automatically with `project` visibility. Semantic candidates such as design decisions, experimental conclusions, and hypotheses need review.
+3. **Traceable knowledge.** Records carry timestamps, evidence status, and source references. PersonalContext can index Git, project file metadata, and supported history exports. You can review and revoke knowledge.
+4. **Local-first storage.** The core uses Python and local SQLite. It runs without a model API or a cloud service. Configured sync sends shareable knowledge to authorized peers. Backups and recovery run locally.
 
 ```mermaid
 flowchart LR
-    A["Codex CLI / Desktop"] --> B["指导与项目 Hooks"]
-    C["其他 AI 客户端"] --> D["本机 CLI / MCP stdio"]
-    B --> E["PersonalContext Core：识别、查询、审核"]
+    A["Codex CLI / Desktop"] --> B["Guidance and project hooks"]
+    C["Other AI clients"] --> D["Local CLI or MCP stdio"]
+    B --> E["PersonalContext Core: resolve, search, review"]
     D --> E
-    E --> F[("本地 Vault · SQLite")]
-    F --> G["Markdown 及 Exchange JSON"]
-    G --> J["手动交接给 AI 客户端"]
-    F --> H["获准设备之间的范围同步"]
-    F --> I["本地备份与恢复"]
+    E --> F[("Local Vault · SQLite")]
+    F --> G["Markdown and Exchange JSON"]
+    G --> J["Manual handoff to AI clients"]
+    F --> H["Scoped sync between authorized devices"]
+    F --> I["Local backup and restore"]
 ```
 
----
+## Quick start
 
-## 快速开始
+### Requirements
 
-### 环境准备
+- **Python 3.11+**. The runtime uses the standard library. Installation builds use Setuptools.
+- **Git** for repository identification and checkpoint capture. SSH/SFTP is required only for the relay sync setup.
+- **Platforms.** The CLI, read-only integration, and sync have been validated on macOS and Windows. Linux can run the Python CLI. Linux desktop integration and scheduled cross-device sync do not have equivalent end-to-end verification. See the [status and validation notes (Chinese)](docs/STATUS.md) for details.
+- **Windows time zones.** Start with `UTC`. If you need another IANA time zone and the data is missing, install `tzdata` in the same Python environment.
 
-* **Python 3.11+**（零第三方运行依赖，纯标准库驱动；构建使用 Setuptools）
-* **Git**（用于仓库识别与检查点采集；如配置远端接力同步需 **SSH/SFTP**）
-* **平台支持**：Mac 和 Windows 已有原生 CLI、只读接入及同步的实际验证；Linux 可使用 Python CLI（验证范围见 [状态文档](docs/STATUS.md)）。
-* *Windows 提示*：初次使用建议先设时区为 `UTC`；如需其他 IANA 时区且系统无对应数据，在同一 Python 环境中 `pip install tzdata` 即可。
+### 1. Install and initialize
 
-### 1. 安装与初始化
-
-克隆仓库后，在源码目录安装。
+Clone the repository, then install from the checkout.
 
 ```sh
-git clone https://github.com/zjy6789/PersonalContext.git
+git clone --branch v1.0.0 https://github.com/zjy6789/PersonalContext.git
 cd PersonalContext
 ```
 
-独立的虚拟环境用于安装，独立的目录用于 Vault 和示例项目。也可用 `python3 pctx --help` 或 Windows 的 `py -3 pctx --help` 直接运行源码。
+Use a virtual environment for the CLI and keep the Vault outside the repository. For installation without a Git checkout, download the universal wheel from the [stable release](https://github.com/zjy6789/PersonalContext/releases/latest) and install it in that environment with `python -m pip install /path/to/downloaded.whl`. To run directly from the checkout, use `python3 pctx --help` or `py -3 pctx --help` on Windows.
 
 <details open>
 <summary>macOS / Linux</summary>
@@ -95,7 +111,7 @@ mkdir -p "$project"
 "$PCTX" --version
 "$PCTX" init --timezone UTC
 "$PCTX" device register local --os "$(uname -s | tr '[:upper:]' '[:lower:]')"
-"$PCTX" project register demo --title "示例项目"
+"$PCTX" project register demo --title "Demo project"
 "$PCTX" project locate demo --device local "$project"
 "$PCTX" context resolve --cwd "$project"
 "$PCTX" validate
@@ -117,7 +133,7 @@ New-Item -ItemType Directory -Force -Path $Project | Out-Null
 & $Pctx --version
 & $Pctx init --timezone UTC
 & $Pctx device register local --os windows
-& $Pctx project register demo --title '示例项目'
+& $Pctx project register demo --title 'Demo project'
 & $Pctx project locate demo --device local $Project
 & $Pctx context resolve --cwd $Project
 & $Pctx validate
@@ -125,44 +141,39 @@ New-Item -ItemType Directory -Force -Path $Project | Out-Null
 
 </details>
 
-运行后看到 `status=matched` 和 `project_id=demo`，说明你的本地记忆库已经就绪（新 Vault 的知识列表初始为空）。
+The result should show `status=matched` and `project_id=demo`. A new Vault has no knowledge records yet.
 
-### 2. 存入并读取第一条记忆
+### 2. Save and read your first memory
 
-在 macOS 或 Linux 的同一终端中运行以下命令。Windows 的对应步骤见 [安装与部署](docs/INSTALL.md#新项目和首条知识)。
+Run this example in the same macOS or Linux shell. For Windows commands, see the [installation guide (Chinese)](docs/INSTALL.md#新项目和首条知识).
 
 ```sh
-# 添加一条待审核的决策事件
 "$PCTX" event add --device local --project demo --type decision --slot evaluation-baseline \
-  --summary "后续对比使用固定基线。" --timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  --confirmation user_confirmed --source "user: 示例项目决策" --sensitivity share
-
+  --summary "Use a fixed baseline for future comparisons." \
+  --timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  --confirmation user_confirmed --source "user: demo project decision" --sensitivity share
 "$PCTX" event list --project demo
 ```
 
-确认内容后，将 `EVENT_ID` 替换为刚生成的完整事件 ID，运行 `"$PCTX" event apply EVENT_ID`，再运行 `"$PCTX" context resolve --cwd "$project"` 查看结果。
+Review the event, replace `EVENT_ID` with its full ID, run `"$PCTX" event apply EVENT_ID`, and then run `"$PCTX" context resolve --cwd "$project"` to read it. Use a stable ID and a trusted absolute path when registering a real project. For the same project on multiple devices, keep the ID consistent and register each local path.
 
-> 💡 **日常使用提示**：登记实际项目时，请使用稳定的项目 ID 和可信的绝对目录。如果你在多台电脑上开发同一个项目，两边登记时保持**相同的项目 ID** 即可实现跨机识别。
+## Connect your AI client
 
----
+### Option A: Codex automatic reading and memory
 
-## 让你的 AI 真正用起来
+Codex can read context at the start of relevant work after you grant access. Automatic memory uses a project-level hook. The commands below use `"$PCTX"` from the quick start. In PowerShell, use `& $Pctx` and `$Project`.
 
-### 方案 A：Codex 自动读取与维护
+**1. Set up read-only access.** Run `"$PCTX" integration codex install --dry-run` to inspect the launcher, Vault, and managed instructions. Replace `PRECONDITION` with the preview's `precondition`, run `"$PCTX" integration codex install --expect PRECONDITION`, then check `"$PCTX" integration codex status`. [Stable launcher and Windows setup (Chinese)](docs/CODEX_INTEGRATION.md)
 
-Codex 在获准访问后，可以在开始相关任务时读取背景。自动维护需要按项目配置 Hook。下方使用上面安装得到的 `"$PCTX"`，Windows PowerShell 中用 `& $Pctx`，目录变量用 `$Project`。
-
-**1. 开启只读接入。** 先运行 `"$PCTX" integration codex install --dry-run`，核对启动器、Vault 和指导内容。将 `PRECONDITION` 替换为预览返回的 `precondition`，运行 `"$PCTX" integration codex install --expect PRECONDITION`，再用 `"$PCTX" integration codex status` 确认。[稳定启动器与 Windows 配置](docs/CODEX_INTEGRATION.md)
-
-**2. 按项目开启自动维护。** 先预览项目指导及 Hook。示例中的项目根目录和启动器都是绝对路径。
+**2. Enable memory capture for a project.** Preview the project guidance and hooks. Both paths must be absolute.
 
 ```sh
 "$PCTX" memory preview --project demo --device local --project-root "$project" --launcher "$PCTX"
 ```
 
-手动合并预览中的项目配置并在 Codex 审阅 Hook 信任。将 `FINGERPRINT` 替换为 `policy_preview.expect` 的值，再运行 `"$PCTX" memory policy --project demo --device local --project-root "$project" --mode enabled --expect FINGERPRINT`。Windows 使用可执行的 `pctx.exe`，该平台的方案着重于语义候选和生命周期处理。[自动维护的完整步骤](docs/INSTALL.md#codex-项目自动维护)
+Manually merge the previewed project configuration and review hook trust in Codex. Replace `FINGERPRINT` with the returned `policy_preview.expect` and run `"$PCTX" memory policy --project demo --device local --project-root "$project" --mode enabled --expect FINGERPRINT`. Use an executable `pctx.exe` on Windows. The Windows setup focuses on semantic candidates and lifecycle handling. [Full project setup (Chinese)](docs/INSTALL.md#codex-项目自动维护)
 
-**3. 查看、暂停或恢复维护。**
+**3. Check, pause, or resume maintenance.**
 
 ```sh
 "$PCTX" memory status --project demo
@@ -171,65 +182,64 @@ Codex 在获准访问后，可以在开始相关任务时读取背景。自动�
 "$PCTX" memory resume --project demo
 ```
 
-完全关闭时，运行 `"$PCTX" memory policy --project demo --device local --project-root "$project" --mode off`，再按记录撤销项目指导和 Hook。重新启用时先生成新预览。[审核与回滚](docs/MEMORY_LIFECYCLE.md)
+To turn it off, run `"$PCTX" memory policy --project demo --device local --project-root "$project" --mode off`, then remove the project guidance and hooks you installed. Generate a new preview to re-enable it. [Review and rollback (Chinese)](docs/MEMORY_LIFECYCLE.md)
 
-### 方案 B：接入其他 AI 客户端
+### Option B: Other AI clients
 
-* **支持 MCP stdio 的客户端（Claude Desktop、Cursor 等）**：
-运行 `"$PCTX" mcp config --project demo` 生成项目级配置；仅需全局背景可使用 `"$PCTX" mcp config --global-only`。工具仅暴露解析和搜索，启动时固定访问范围。客户端需支持并启用本机 stdio。
-* **支持本机 CLI 的客户端**：
-直接运行 `"$PCTX" context resolve --cwd "$project"` 获取背景，或运行 `"$PCTX" context search --project demo --query 基线` 检索记录（`main` 分支还提供版本化候选提交，详见 [通用接入协议](docs/CLIENT_PROTOCOL.md)）。
-* **只能接收文件或粘贴的客户端（ChatGPT Web 等）**：
-运行 `"$PCTX" client-packet --project demo`，核对生成的 Markdown 上下文包后手动提供给目标会话即可。
+- **Local MCP stdio.** Run `"$PCTX" mcp config --project demo` to generate scoped configuration or `"$PCTX" mcp config --global-only` to expose only global context. The server exposes read-only resolve and search tools. The client must support local stdio.
+- **Local CLI.** Run `"$PCTX" context resolve --cwd "$project"` or `"$PCTX" context search --project demo --query baseline`. The `main` branch also supports a versioned candidate submission protocol. [Client protocol (Chinese)](docs/CLIENT_PROTOCOL.md)
+- **Manual handoff.** For ChatGPT in the browser or another client that accepts pasted text or files, run `"$PCTX" client-packet --project demo`. Review the generated Markdown before providing it to the target chat.
 
----
+## Cross-device sync and data safety
 
-## 进阶能力：跨设备同步与数据安全
+### Cross-device sync
 
-### 跨设备同步
+Each device has its own Vault. Register each local path under the same project ID. Configure the endpoints, shared secret, and permitted projects through a controlled shared directory or an existing SSH alias for Mac-to-Windows relay.
 
-两台电脑各自持有独立 Vault，以相同的项目 ID 登记各自的本地目录。操作者配置双方路径、设备对、密钥和项目范围后，可通过受控共享目录或 Mac 经已有 SSH 别名接力至 Windows 进行同步：
+- Sync copies only eligible reviewed records marked `share`. Original files, pending candidates, and knowledge marked `project` or `local` stay on the originating device.
+- Snapshots use HMAC-SHA256 for authentication and integrity. Handoff files are plaintext.
+- Replace `SYNC_CONFIG` with your configuration path and run `"$PCTX" sync run --config SYNC_CONFIG --dry-run`. Review the plan, then remove `--dry-run`. After verifying a manual run, use the same command in your system scheduler. [Device setup and scheduling (Chinese)](docs/INSTALL.md#mac-与-windows-同步)
 
-* **严格隐私边界**：同步范围**仅包含**允许分享（`share`）且符合审核条件的记录；原始文件、待审候选以及标记为 `project` 与 `local` 的私密知识不通过同步传输。
-* **安全校验**：快照用 HMAC-SHA256 校验来源与完整性，交接文件仍为明文。
-* 用配置文件路径替换 `SYNC_CONFIG`，先运行 `"$PCTX" sync run --config SYNC_CONFIG --dry-run` 核对，确认无误后移除 `--dry-run`；验证稳定后可用系统计划任务定期调用同一命令。详见 [双机配置与调度](docs/INSTALL.md#mac-与-windows-同步)。
-
-### 审核、备份与迁移
+### Review, backup, and migration
 
 ```sh
 "$PCTX" backup
 "$PCTX" backup list
 ```
 
-将 `BACKUP_PATH` 替换为备份列表中的路径，将 `NEW_VAULT_PATH` 替换为新的 Vault 路径，再用 `"$PCTX" restore BACKUP_PATH --to NEW_VAULT_PATH --dry-run` 预检恢复。使用 `"$PCTX" export --project demo --audience share --output EXCHANGE_PATH` 生成版本化 Exchange JSON，其中 `EXCHANGE_PATH` 为你指定的输出文件。
+Replace `BACKUP_PATH` with a path from the backup list and `NEW_VAULT_PATH` with a new Vault path. Preview recovery with `"$PCTX" restore BACKUP_PATH --to NEW_VAULT_PATH --dry-run`. For portable, versioned Exchange JSON, set `EXCHANGE_PATH` to the desired output file and run `"$PCTX" export --project demo --audience share --output EXCHANGE_PATH`.
 
-* **审核溯源**：用 `memory review-brief` 查看待审条目，用 `source show` 核对原始来源（详见 [操作者审核与停用](docs/CLIENT_PROTOCOL.md#操作者审核与停用)）。低风险进展可集中审核，冲突或实验结论应逐条核对；语义候选经采纳后仍沿用本机范围。
-* **恢复与共享**：批准恢复后移除 `--dry-run`，在新路径运行 `validate` 再切换客户端（跨设备恢复可能需重新登记本地路径及权限）。跨软件共享使用 Exchange JSON。详见 [备份、恢复和历史导入](docs/INSTALL.md#备份恢复和迁移)。
-* **安全存放**：向 AI 客户端提供内容后，后续处理受该客户端及账号的策略约束；Vault、原始历史、密钥、备份与私人导出应保存在代码仓库之外。
+- Use `memory review-brief` to see pending candidates and `source show` to check their sources. Review low-risk progress in batches and check conflicts or experimental conclusions individually. Approved semantic candidates retain their local visibility. [Operator review (Chinese)](docs/CLIENT_PROTOCOL.md#操作者审核与停用)
+- To restore, remove `--dry-run` and run `validate` against the restored Vault before switching clients. Restoring on another device may require updating registered paths and permissions. [Backup, recovery, and migration (Chinese)](docs/INSTALL.md#备份恢复和迁移)
+- Keep Vaults, original exports, credentials, and backups outside the Git checkout. Once you give information to an AI client, its handling is subject to that client and account's policies.
 
----
+## History, verification, and limits
 
-## 常见问题排查
+Supported official ChatGPT history exports can be inspected and imported as a source index. Review candidates before applying them. See the [history workflow](docs/INSTALL.md#备份恢复和迁移).
 
-| 遇到什么情况？ | 怎么解决？ |
+This release passed 116 engineering regression tests and a clean macOS wheel installation. The [status page](docs/STATUS.md) describes prior Mac and Windows integration checks separately from automated tests. The project does not publish performance benchmarks.
+
+## FAQ and troubleshooting
+
+| Symptom | What to check |
 | --- | --- |
-| **返回 `global` 或 `ambiguous`** | 检查设备名称、真实目录路径与项目登记。歧义时系统只取全局背景，确认路径后再继续。 |
-| **返回 `unavailable`** | 使用相同的 Vault 设置运行 `status` 和 `validate`，确认客户端拥有对应的读取权限（任务本身仍可继续）。 |
-| **维护开启但未得到候选** | 检查项目 Hook 是否已在 Codex 中信任、策略绑定、目录路径以及实际工具日志（语义候选与具体回合产出有关）。 |
-| **Windows 时区启动失败** | 初始化时从 `UTC` 开始，或在当前运行环境中安装 IANA 时区数据（`pip install tzdata`）。 |
-| **同步报序号、签名或权限问题** | 检查双端项目 ID、路径、密钥及计划任务日志，**切勿在公开报告中粘贴密钥或工作日志**。 |
+| `global` or `ambiguous` | Check the device, actual directory, and project registrations. An ambiguous match returns only global context. |
+| `unavailable` | Run `status` and `validate` with the same Vault settings and check read permissions. Continue the original task if the Vault is unavailable. |
+| Maintenance is enabled but no candidate appears | Check hook trust, the bound project root and policy, and the actual tool logs. Candidate generation depends on the work in that turn. |
+| Windows cannot load the time zone | Use `UTC` or install IANA time-zone data with `pip install tzdata` in the active environment. |
+| Sync reports sequence, signature, or permission errors | Check matching project IDs, paths, keys, and scheduler logs. Keep keys and private logs out of public reports. |
 
-*边界说明：当前版本专注本地确定性查询与可控审核，**不包含**向量检索、云端记忆服务或自动跨平台对话采集。新的客户端将按实际使用需求逐步接入，详见 [状态与已知限制](docs/STATUS.md)。*
+The current release provides deterministic local retrieval and review. Vector search, a hosted memory service, and automatic cross-platform chat capture are outside the current feature set. [Status and known limits (Chinese)](docs/STATUS.md)
 
----
+## Versions and contributions
 
-## 版本演进与参与贡献
+The public `v1.0.0` release bundles the core 1.0.0 features and the onboarding enhancements below. The [status page](docs/STATUS.md) separates engineering tests from platform evidence.
 
-| 代码范围 | 包含能力 |
+| Code baseline | Capabilities |
 | --- | --- |
-| `1.0.0` 开发基线 | 本机 CLI、Codex 只读与项目 Hook、历史索引与审核、备份恢复、Exchange、定范围同步、只读 MCP。 |
-| `main` 的后续增强 | 统一接入建议 `context resolve --onboarding`、分离维护库检查、通用 `memory submit`。新版 Codex 指导在获准安装后可按 CLI 建议询问登记或开启维护。 |
+| `1.0.0` development baseline | Local CLI, read-only Codex integration and project hooks, history indexing and review, backup and restore, Exchange, scoped sync, and read-only MCP. |
+| Later enhancements on `main` | Unified onboarding suggestions via `context resolve --onboarding`, checks for a separate maintenance Vault, and generic `memory submit`. Updated Codex guidance can use the CLI's recommendation to ask whether to register a project or enable maintenance after the guidance is installed with permission. |
 
-* **参与贡献**：问题复现请务必使用合成或明确脱敏的材料。 [贡献指南](CONTRIBUTING.md) · [安全问题报告](SECURITY.md) · [维护者交接](docs/HANDOFF.md) · [发布记录](CHANGELOG.md)
+Use synthetic or sanitized examples when reporting issues. [Contributing](CONTRIBUTING.md) · [Security reporting](SECURITY.md) · [Maintainer handoff (Chinese)](docs/HANDOFF.md) · [Changelog](CHANGELOG.md)
 
-本项目采用 [MIT 许可证](LICENSE)。
+Licensed under the [MIT License](LICENSE).

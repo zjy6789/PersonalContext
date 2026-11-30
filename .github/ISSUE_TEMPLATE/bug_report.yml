@@ -1,0 +1,22 @@
+name: Bug report
+description: Report a reproducible problem using synthetic or sanitized data.
+title: "[Bug] "
+body:
+  - type: input
+    attributes:
+      label: Environment
+      description: "OS, Python version, PersonalContext version or commit, and AI client/version if relevant."
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Reproduction and expected result
+      description: "Use a temporary Vault. Include the minimum command and sanitized output, with no private paths or data."
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Privacy
+      options:
+        - label: "I removed credentials, private paths, Vault files, personal chats, and project data."
+          required: true

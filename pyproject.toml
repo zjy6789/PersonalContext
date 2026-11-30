@@ -5,10 +5,15 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "personal-context"
 version = "1.0.0"
-description = "Local-first project context and history index"
+description = "Local-first project memory for Codex and other AI clients"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/zjy6789/PersonalContext"
+Documentation = "https://github.com/zjy6789/PersonalContext#quick-start"
+Issues = "https://github.com/zjy6789/PersonalContext/issues"
 
 [project.scripts]
 pctx = "personal_context.cli:main"
